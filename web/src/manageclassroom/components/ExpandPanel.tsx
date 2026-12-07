@@ -8,8 +8,9 @@ interface ExpandPanelProps {
     title: string;
     gap?: boolean;
     onExpandedChange?: (expanded: boolean) => void;
+    headerAction?: React.ReactNode;
 }
-function ExpandPanel({children, grade, title, gap=true, onExpandedChange}: ExpandPanelProps) {
+function ExpandPanel({children, grade, title, gap=true, onExpandedChange, headerAction}: ExpandPanelProps) {
     const [selected, setSelected] = useState(false);
     const triangle = () => {
         return selected ? "▲" : "▼"; 
@@ -37,16 +38,18 @@ function ExpandPanel({children, grade, title, gap=true, onExpandedChange}: Expan
             <div className="expand-panel-header" onClick={toggleExpanded}>
                 {hasGrade ? 
                     <>  
-                        <span className="expand-panel-title center-title">{title}</span>
+                        <span className={`expand-panel-title ${headerAction ? "" : "center-title"}`}>{title}</span>
                         <div className="grade-triangle"> 
+                            {headerAction && <div className="expand-panel-header-action" onClick={event => event.stopPropagation()}>{headerAction}</div>}
                             <div className={`header-grade ${gradeState}`}>{grade.toFixed(1)}%</div>
                             <div className="expand-button">{triangle()}</div>
                         </div>
                     </> 
                     : 
                     <>
-                        <span className="expand-panel-title center-title">{title}</span>
+                        <span className={`expand-panel-title ${headerAction ? "" : "center-title"}`}>{title}</span>
                         <div className="grade-triangle">
+                            {headerAction && <div className="expand-panel-header-action" onClick={event => event.stopPropagation()}>{headerAction}</div>}
                             <div className="expand-button">{triangle()}</div>
                         </div>
                     </>
