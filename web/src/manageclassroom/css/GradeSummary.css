@@ -11,18 +11,47 @@
     font-size: 1.25rem;
 }
 
+.grade-summary-top-scrollbar {
+    width: 100%;
+    height: 18px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: #8793a0 #e7ebef;
+}
+
+.grade-summary-top-scrollbar::-webkit-scrollbar {
+    height: 12px;
+}
+
+.grade-summary-top-scrollbar::-webkit-scrollbar-track {
+    background: #e7ebef;
+    border-radius: 8px;
+}
+
+.grade-summary-top-scrollbar::-webkit-scrollbar-thumb {
+    background: #8793a0;
+    border-radius: 8px;
+}
+
 .grade-summary-table-wrap {
     width: 100%;
     overflow-x: auto;
     border: 1px solid #d4d8dc;
     border-radius: 10px;
     background: white;
+    scrollbar-width: none;
+}
+
+.grade-summary-table-wrap::-webkit-scrollbar {
+    display: none;
 }
 
 .grade-summary-table {
     width: max-content;
     min-width: 100%;
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: 0;
     font-size: 1rem;
 }
 
@@ -44,6 +73,25 @@
     top: 0;
     background: #f1f4f7;
     font-weight: 700;
+    z-index: 2;
+}
+
+.grade-summary-table thead th:first-child {
+    left: 0;
+    z-index: 4;
+}
+
+.grade-summary-table tbody th,
+.grade-summary-table tfoot th {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: white;
+    box-shadow: 2px 0 3px -2px rgba(0, 0, 0, 0.3);
+}
+
+.grade-summary-table tfoot th {
+    background: #f7f9fb;
 }
 
 .grade-summary-table th:first-child,
