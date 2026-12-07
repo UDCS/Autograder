@@ -1,20 +1,24 @@
 import fetchWithAuth from "./fetcher";
-import {
-    AssignmentGrade,
-    QuestionGradesResponse,
-    StudentQuestionGrade,
-    SubmissionDetailsResponse,
-} from "../models/grades";
+import { AssignmentGrade } from "../models/grades";
+
+interface AssignmentCodeDownloadResponse {
+    questions: Array<{
+        question_id: string;
+        question_name: string;
+        sort_index: number;
+        prog_lang: string;
+        students: Array<{
+            student_id: string;
+            student_name: string;
+            code: string | null;
+        }>;
+    }>;
+}
 
 interface ZipEntry {
     path: string;
     content: string;
     directory?: boolean;
-}
-
-interface StudentCode {
-    student: StudentQuestionGrade;
-    code: string | null;
 }
 
 const safeFilenamePart = (value: string, fallback: string) => {
@@ -43,45 +47,6 @@ const commentPrefix = (language: string) => {
         default: return "//";
     }
 };
-
-async function mapWithConcurrency<T, R>(
-    items: T[],
-    concurrency: number,
-    mapper: (item: T, index: number) => Promise<R>,
-): Promise<R[]> {
-    const results = new Array<R>(items.length);
-    let nextIndex = 0;
-    const workerCount = Math.min(concurrency, items.length);
-    await Promise.all(Array.from({ length: workerCount }, async () => {
-        while (true) {
-            const index = nextIndex++;
-            if (index >= items.length) return;
-            results[index] = await mapper(items[index], index);
-        }
-    }));
-    return results;
-}
-
-async function fetchQuestionRoster(classroomId: string, questionId: string) {
-    const response = await fetchWithAuth(`/api/classroom/${classroomId}/question/${questionId}/grades`);
-    if (!response.ok) {
-        const detail = await response.text();
-        throw new Error(detail || "Could not load student grades");
-    }
-    return response.json() as Promise<QuestionGradesResponse>;
-}
-
-async function fetchStudentCode(classroomId: string, student: StudentQuestionGrade): Promise<StudentCode> {
-    if (!student.submission_id) return { student, code: null };
-
-    const response = await fetchWithAuth(`/api/classroom/${classroomId}/submission/${student.submission_id}`);
-    if (!response.ok) {
-        const detail = await response.text();
-        throw new Error(detail || `Could not load code for ${student.student_name}`);
-    }
-    const details = await response.json() as SubmissionDetailsResponse;
-    return { student, code: details.code };
-}
 
 const studentComment = (prefix: string, name: string, code: string | null) => {
     const safeName = name.replace(/[\r\n\u0000-\u001f]/g, " ").trim() || "Unknown student";
@@ -185,18 +150,22 @@ function saveBlob(blob: Blob, filename: string) {
 
 export async function downloadAssignmentCode(classroomId: string, assignment: AssignmentGrade) {
     const directoryName = safeFilenamePart(assignment.assignment_name, "Assignment");
-    const questions = [...assignment.questions].sort((a, b) => a.sort_index - b.sort_index);
-    const rosters = await mapWithConcurrency(questions, 6, question =>
-        fetchQuestionRoster(classroomId, question.question_id));
-    const studentsByQuestion = await mapWithConcurrency(rosters, 6, roster =>
-        mapWithConcurrency(roster.grades, 8, student => fetchStudentCode(classroomId, student)));
+    const response = await fetchWithAuth(
+        `/api/classroom/${classroomId}/assignment/${assignment.assignment_id}/submissions/code`,
+    );
+    if (!response.ok) {
+        const detail = await response.text();
+        throw new Error(detail || "Could not load assignment code");
+    }
+    const data = await response.json() as AssignmentCodeDownloadResponse;
+    const questions = [...data.questions].sort((a, b) => a.sort_index - b.sort_index);
 
     const digits = Math.max(2, String(Math.max(0, questions.length - 1)).length);
     const entries: ZipEntry[] = questions.map((question, index) => {
         const prefix = commentPrefix(question.prog_lang);
         const separator = `\n\n${prefix} ${"-".repeat(76)}\n\n`;
-        const combinedSource = studentsByQuestion[index]
-            .map(student => studentComment(prefix, student.student.student_name, student.code))
+        const combinedSource = question.students
+            .map(student => studentComment(prefix, student.student_name, student.code))
             .join(separator);
         const questionName = safeFilenamePart(question.question_name, `Question ${index + 1}`);
         const number = String(index).padStart(digits, "0");
