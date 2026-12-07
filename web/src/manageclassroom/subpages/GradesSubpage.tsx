@@ -5,6 +5,7 @@ import GradeSwitcher, { GradeSection } from "../components/GradeSwitcher";
 import "../css/GradesSubpage.css"
 import AssignmentsGrades from "../components/AssignmentsGrades";
 import StudentGrades from "../components/StudentGrades";
+import GradeSummary from "../components/GradeSummary";
 import clsx from "clsx";
 import { AddSubmission, AssignmentGrade, ClassroomGrades, ClassroomGradesResponse, ManualGradeChanges, ManualGradeUpdateListener, QuestionGradesResponse, QuestionSubmission, RegisterManualGradeUpdateListener, SaveManualGrade, SubmissionStatus, SubmissionUpdateListener } from "../../models/grades";
 import { Assignment } from "../../models/classroom";
@@ -263,37 +264,42 @@ function GradesSubpage({classroomInfo}: GradesSubpageProps) {
         <div id="grades-subpage">
             {!loading &&
                 <>
-                    <GradeSwitcher onChange={(newSection: GradeSection) => {setCurrentSection(newSection)}}/>
-                    <div id="show-grades-parent">
-                        <h2 id="show-grades-title">Show Grades:</h2>
-                        <input type='checkbox' id="show-grades-checkbox"
-                            checked={classroomGrades!.show_grades}
-                            onChange={(e) => {
-                                const checked = e.target.checked;
-                                setClassroomGrades(prev => {
-                                    if (!prev) return prev;
-                                    return {
-                                        ...prev,
-                                        show_grades: checked,
-                                        assignments: prev.assignments.map(assignment => ({
-                                            ...assignment,
-                                            questions: assignment.questions.map(question => ({
-                                                ...question,
-                                                submissions: question.submissions.map(submission => ({
-                                                    ...submission,
-                                                    show_grade: checked,
+                    <GradeSwitcher section={currentSection} onChange={setCurrentSection}/>
+                    {currentSection !== 'summary' &&
+                        <div id="show-grades-parent">
+                            <h2 id="show-grades-title">Show Grades:</h2>
+                            <input type='checkbox' id="show-grades-checkbox"
+                                checked={classroomGrades!.show_grades}
+                                onChange={(e) => {
+                                    const checked = e.target.checked;
+                                    setClassroomGrades(prev => {
+                                        if (!prev) return prev;
+                                        return {
+                                            ...prev,
+                                            show_grades: checked,
+                                            assignments: prev.assignments.map(assignment => ({
+                                                ...assignment,
+                                                questions: assignment.questions.map(question => ({
+                                                    ...question,
+                                                    submissions: question.submissions.map(submission => ({
+                                                        ...submission,
+                                                        show_grade: checked,
+                                                    }))
                                                 }))
                                             }))
-                                        }))
-                                    };
-                                });
-                            }} />
-                    </div>
+                                        };
+                                    });
+                                }} />
+                        </div>
+                    }
                     <div className={clsx(currentSection !== 'assignments' && 'hidden')}>
                         <AssignmentsGrades grades={classroomGrades!} updateSubmission={updateSubmission} classroomId={classroomInfo.id!} showGrades={classroomGrades!.show_grades} addSubmission={addSubmission} setQuestionGrades={setQuestionGrades} saveManualGrade={saveManualGrade} />
                     </div>
                     <div className={clsx(currentSection !== 'students' && 'hidden')}>
                         <StudentGrades grades={classroomGrades!.grades} showGrades={classroomGrades!.show_grades} classroomId={classroomInfo.id!} assignments={classroomGrades!.assignments} addSubmission={addSubmission} saveManualGrade={saveManualGrade} registerManualGradeUpdateListener={registerManualGradeUpdateListener} />
+                    </div>
+                    <div className={clsx(currentSection !== 'summary' && 'hidden')}>
+                        <GradeSummary classroomId={classroomInfo.id!} assignments={classroomGrades!.assignments} students={classroomGrades!.grades} active={currentSection === 'summary'} />
                     </div>
                 </>
             }

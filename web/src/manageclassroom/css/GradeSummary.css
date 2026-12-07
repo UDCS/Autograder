@@ -1,0 +1,74 @@
+.grade-summary {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    font-family: "Azeret Mono";
+}
+
+.grade-summary h2 {
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+.grade-summary-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #d4d8dc;
+    border-radius: 10px;
+    background: white;
+}
+
+.grade-summary-table {
+    width: max-content;
+    min-width: 100%;
+    border-collapse: collapse;
+    font-size: 1rem;
+}
+
+.grade-summary-table th,
+.grade-summary-table td {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid #e4e7eb;
+    text-align: center;
+    white-space: nowrap;
+    min-width: 5rem;
+}
+
+.grade-summary-table th:first-child {
+    min-width: 12rem;
+}
+
+.grade-summary-table thead th {
+    position: sticky;
+    top: 0;
+    background: #f1f4f7;
+    font-weight: 700;
+}
+
+.grade-summary-table th:first-child,
+.grade-summary-table tbody th,
+.grade-summary-table tfoot th {
+    text-align: left;
+}
+
+.grade-summary-table tbody tr:last-child th,
+.grade-summary-table tbody tr:last-child td {
+    border-bottom: 1px solid #b8c0c8;
+}
+
+.grade-summary-total {
+    font-weight: 700;
+    background: #f7f9fb;
+}
+
+.grade-summary-table tfoot th,
+.grade-summary-table tfoot td {
+    border-bottom: 0;
+    font-weight: 700;
+}
+
+.grade-summary-message {
+    text-align: center;
+    padding: 2rem;
+}
