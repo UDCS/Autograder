@@ -36,14 +36,15 @@
 
 .grade-summary-table-wrap {
     width: 100%;
-    overflow-x: auto;
+    max-height: min(70vh, 48rem);
+    overflow: auto;
     border: 1px solid #d4d8dc;
     border-radius: 10px;
     background: white;
-    scrollbar-width: none;
+    scrollbar-width: thin;
 }
 
-.grade-summary-table-wrap::-webkit-scrollbar {
+.grade-summary-table-wrap::-webkit-scrollbar:horizontal {
     display: none;
 }
 
@@ -112,8 +113,16 @@
 
 .grade-summary-table tfoot th,
 .grade-summary-table tfoot td {
+    position: sticky;
+    bottom: 0;
     border-bottom: 0;
     font-weight: 700;
+    background: #f7f9fb;
+    z-index: 2;
+}
+
+.grade-summary-table tfoot th {
+    z-index: 3;
 }
 
 .grade-summary-message {
