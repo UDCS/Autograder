@@ -99,6 +99,24 @@ type StudentAssignmentGradesResult struct {
 	Grades         []AssignmentQuestionGrade `json:"grades"`
 }
 
+type AssignmentCodeDownloadResult struct {
+	Questions []AssignmentQuestionCode `json:"questions"`
+}
+
+type AssignmentQuestionCode struct {
+	QuestionId   uuid.UUID               `json:"question_id"`
+	QuestionName string                  `json:"question_name"`
+	SortIndex    uint8                   `json:"sort_index"`
+	ProgLang     ProgLang                `json:"prog_lang"`
+	Students     []AssignmentStudentCode `json:"students"`
+}
+
+type AssignmentStudentCode struct {
+	StudentId   uuid.UUID `json:"student_id"`
+	StudentName string    `json:"student_name"`
+	Code        *string   `json:"code"`
+}
+
 type GradeUpdate struct {
 	QuestionId    uuid.UUID `json:"question_id"`
 	StudentId     uuid.UUID `json:"student_id"`

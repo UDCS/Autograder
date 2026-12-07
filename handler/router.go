@@ -48,6 +48,7 @@ type Handler interface {
 	GetQuestionGrades(c echo.Context) error
 	GetSubmissionDetails(c echo.Context) error
 	GetStudentAssignmentGrades(c echo.Context) error
+	GetAssignmentCodeDownload(c echo.Context) error
 	UpdateClassroomGrades(c echo.Context) error
 	// Grader
 	GradeSubmission(c context.Context) error
@@ -61,7 +62,7 @@ type HttpRouter struct {
 	engine *echo.Echo
 	app    service.App
 }
- 
+
 func New(app service.App) *HttpRouter {
 	e := echo.New()
 	// e.AutoTLSManager.Cache = autocert.DirCache("/var/www/.cache") // TODO: figure out how to set HTTPS
@@ -133,6 +134,7 @@ func (router *HttpRouter) SetupRoutes() {
 	classroom.GET("/:room_id/question/:question_id/grades", router.GetQuestionGrades)
 	classroom.GET("/:room_id/submission/:submission_id", router.GetSubmissionDetails)
 	classroom.GET("/:room_id/assignment/:assignment_id/student/:student_id", router.GetStudentAssignmentGrades)
+	classroom.GET("/:room_id/assignment/:assignment_id/submissions/code", router.GetAssignmentCodeDownload)
 	classroom.PATCH("/:room_id/grades", router.UpdateClassroomGrades)
 
 	grader := api.Group("/grader")

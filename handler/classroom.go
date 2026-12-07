@@ -585,6 +585,34 @@ func (router *HttpRouter) GetStudentAssignmentGrades(c echo.Context) error {
 	return c.JSON(http.StatusOK, grades)
 }
 
+func (router *HttpRouter) GetAssignmentCodeDownload(c echo.Context) error {
+	tokenString, err := middlewares.GetAccessToken(c)
+	if err != nil {
+		logger.Error("could not find access token", zap.Error(err))
+		return c.JSON(http.StatusUnauthorized, json_response.NewError("could not find access token"))
+	}
+
+	classroomId, err := uuid.Parse(c.Param("room_id"))
+	if err != nil {
+		logger.Error("could not parse classroom id", zap.Error(err))
+		return c.JSON(http.StatusBadRequest, json_response.NewError("invalid classroom id"))
+	}
+
+	assignmentId, err := uuid.Parse(c.Param("assignment_id"))
+	if err != nil {
+		logger.Error("could not parse assignment id", zap.Error(err))
+		return c.JSON(http.StatusBadRequest, json_response.NewError("invalid assignment id"))
+	}
+
+	code, err := router.app.GetAssignmentCodeDownload(tokenString, classroomId, assignmentId)
+	if err != nil {
+		logger.Error("could not get assignment code download", zap.Error(err))
+		return c.JSON(http.StatusBadRequest, json_response.NewError(err.Error()))
+	}
+
+	return c.JSON(http.StatusOK, code)
+}
+
 func (router *HttpRouter) GetUserRole(c echo.Context) error {
 	tokenString, err := middlewares.GetAccessToken(c)
 	if err != nil {

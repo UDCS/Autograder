@@ -732,6 +732,30 @@ func (app *GraderApp) GetStudentAssignmentGrades(jwksToken string, classroomId u
 	return app.store.GetStudentAssignmentGrades(classroomId, assignmentId, studentId)
 }
 
+func (app *GraderApp) GetAssignmentCodeDownload(jwksToken string, classroomId uuid.UUID, assignmentId uuid.UUID) (models.AssignmentCodeDownloadResult, error) {
+	claims, err := jwt_token.ParseAccessTokenString(jwksToken, app.authConfig.JWT.Secret)
+	if err != nil {
+		return models.AssignmentCodeDownloadResult{}, fmt.Errorf("invalid authorization credentials")
+	}
+
+	userInfo, err := app.store.GetUserInfo(claims.Subject)
+	if err != nil {
+		return models.AssignmentCodeDownloadResult{}, fmt.Errorf("error retrieving user info")
+	}
+
+	if userInfo.UserRole != models.Admin {
+		user, err := app.store.GetUserClassroomInfo(userInfo.Id, classroomId)
+		if err != nil {
+			return models.AssignmentCodeDownloadResult{}, fmt.Errorf("user not in classroom")
+		}
+		if user.UserRole != models.Instructor && user.UserRole != models.Assistant {
+			return models.AssignmentCodeDownloadResult{}, fmt.Errorf("user does not have permission to download assignment code")
+		}
+	}
+
+	return app.store.GetAssignmentCodeDownload(classroomId, assignmentId)
+}
+
 func (app *GraderApp) GetSubmissionStatuses(jwksToken string, submissionIds []uuid.UUID) ([]models.SubmissionStatusResult, error) {
 	claims, err := jwt_token.ParseAccessTokenString(jwksToken, app.authConfig.JWT.Secret)
 	if err != nil {

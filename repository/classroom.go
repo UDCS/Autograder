@@ -1094,6 +1094,92 @@ func (store PostgresStore) GetStudentAssignmentGrades(classroomId uuid.UUID, ass
 	return result, nil
 }
 
+func (store PostgresStore) GetAssignmentCodeDownload(classroomId uuid.UUID, assignmentId uuid.UUID) (models.AssignmentCodeDownloadResult, error) {
+	result := models.AssignmentCodeDownloadResult{
+		Questions: make([]models.AssignmentQuestionCode, 0),
+	}
+	rows, err := store.db.Queryx(`
+		SELECT q.id AS question_id,
+		       q.header AS question_name,
+		       q.sort_index,
+		       q.prog_lang,
+		       u.id AS student_id,
+		       COALESCE(u.first_name, '') || ' ' || COALESCE(u.last_name, '') AS student_name,
+		       ss.code
+		FROM assignments a
+		LEFT JOIN questions q ON q.assignment_id = a.id
+		LEFT JOIN user_classroom_matching ucm
+		       ON ucm.classroom_id = a.classroom_id
+		      AND ucm.user_role IN ('student', 'assistant')
+		LEFT JOIN users u ON u.id = ucm.user_id
+		LEFT JOIN student_submissions ss
+		       ON ss.question_id = q.id AND ss.user_id = u.id
+		WHERE a.id = $1 AND a.classroom_id = $2
+		ORDER BY q.sort_index, q.id,
+		         CASE ucm.user_role WHEN 'student' THEN 0 WHEN 'assistant' THEN 1 ELSE 2 END,
+		         u.last_name, u.first_name, u.id
+	`, assignmentId, classroomId)
+	if err != nil {
+		return models.AssignmentCodeDownloadResult{}, err
+	}
+	defer rows.Close()
+
+	questionIndexes := make(map[uuid.UUID]int)
+	assignmentFound := false
+	for rows.Next() {
+		assignmentFound = true
+		var questionIdRaw, studentIdRaw, questionName, progLang, studentName, code sql.NullString
+		var sortIndex sql.NullInt64
+		if err := rows.Scan(&questionIdRaw, &questionName, &sortIndex, &progLang, &studentIdRaw, &studentName, &code); err != nil {
+			return models.AssignmentCodeDownloadResult{}, err
+		}
+		if !questionIdRaw.Valid {
+			continue
+		}
+
+		questionId, err := uuid.Parse(questionIdRaw.String)
+		if err != nil {
+			return models.AssignmentCodeDownloadResult{}, err
+		}
+		questionIndex, exists := questionIndexes[questionId]
+		if !exists {
+			questionIndex = len(result.Questions)
+			questionIndexes[questionId] = questionIndex
+			result.Questions = append(result.Questions, models.AssignmentQuestionCode{
+				QuestionId:   questionId,
+				QuestionName: questionName.String,
+				SortIndex:    uint8(sortIndex.Int64),
+				ProgLang:     models.ProgLang(progLang.String),
+				Students:     make([]models.AssignmentStudentCode, 0),
+			})
+		}
+
+		if studentIdRaw.Valid {
+			studentId, err := uuid.Parse(studentIdRaw.String)
+			if err != nil {
+				return models.AssignmentCodeDownloadResult{}, err
+			}
+			var source *string
+			if code.Valid {
+				codeValue := code.String
+				source = &codeValue
+			}
+			result.Questions[questionIndex].Students = append(result.Questions[questionIndex].Students, models.AssignmentStudentCode{
+				StudentId:   studentId,
+				StudentName: studentName.String,
+				Code:        source,
+			})
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return models.AssignmentCodeDownloadResult{}, err
+	}
+	if !assignmentFound {
+		return models.AssignmentCodeDownloadResult{}, fmt.Errorf("assignment not found in classroom")
+	}
+	return result, nil
+}
+
 func (store PostgresStore) SetSubmissionStatus(submissionId uuid.UUID, status models.SubmissionStatus) error {
 	_, err := store.db.Exec(
 		"UPDATE student_submissions SET status = $2 WHERE id = $1",
