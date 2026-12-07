@@ -48,6 +48,10 @@
 .expand-button {
     font-size: 200%;
 }
+.expand-panel-header-action {
+    display: flex;
+    align-items: center;
+}
 .expand-panel-body {
     display: flex;
     flex-direction: column;

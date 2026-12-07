@@ -1,0 +1,11 @@
+.blueButton.download-code-button {
+    font-size: 0.9rem;
+    padding: 0.55rem 1rem;
+    border-radius: 0.75rem;
+    white-space: nowrap;
+}
+
+.download-code-error {
+    color: #b42318;
+    text-align: left;
+}
