@@ -38,6 +38,7 @@ type App interface {
 	GetUserRole(jwksToken string, roomId uuid.UUID) (models.UserRole, error)
 	// Grades
 	GetClassroomGrades(jwksToken string, classroomId uuid.UUID) (models.ClassroomGradesResult, error)
+	GetClassroomGradeSummary(jwksToken string, classroomId uuid.UUID) (models.ClassroomGradeSummaryResult, error)
 	GetQuestionGrades(jwksToken string, classroomId uuid.UUID, questionId uuid.UUID) (models.QuestionGradesResult, error)
 	GetSubmissionDetails(jwksToken string, classroomId uuid.UUID, submissionId uuid.UUID) (models.SubmissionDetails, error)
 	GetStudentAssignmentGrades(jwksToken string, classroomId uuid.UUID, assignmentId uuid.UUID, studentId uuid.UUID) (models.StudentAssignmentGradesResult, error)

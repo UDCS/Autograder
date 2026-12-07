@@ -7,7 +7,7 @@ import AssignmentsGrades from "../components/AssignmentsGrades";
 import StudentGrades from "../components/StudentGrades";
 import GradeSummary from "../components/GradeSummary";
 import clsx from "clsx";
-import { AddSubmission, AssignmentGrade, ClassroomGrades, ClassroomGradesResponse, ManualGradeChanges, ManualGradeUpdateListener, QuestionGradesResponse, QuestionSubmission, RegisterManualGradeUpdateListener, SaveManualGrade, SubmissionStatus, SubmissionUpdateListener } from "../../models/grades";
+import { AddSubmission, AssignmentGrade, ClassroomGradeSummaryResponse, ClassroomGradeSummaryScore, ClassroomGrades, ClassroomGradesResponse, ManualGradeChanges, ManualGradeUpdateListener, QuestionGradesResponse, QuestionSubmission, RegisterManualGradeUpdateListener, SaveManualGrade, SubmissionStatus, SubmissionUpdateListener } from "../../models/grades";
 import { Assignment } from "../../models/classroom";
 
 interface GradesSubpageProps {
@@ -19,6 +19,7 @@ const manualGradeKey = (questionId: string, studentId: string) => `${questionId}
 function GradesSubpage({classroomInfo}: GradesSubpageProps) {
     const [currentSection, setCurrentSection] = useState<GradeSection>('assignments');
     const [classroomGrades, setClassroomGrades] = useState<ClassroomGrades>();
+    const [gradeSummaryScores, setGradeSummaryScores] = useState<ClassroomGradeSummaryScore[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
     const [errorMessage, setErrorMessage] = useState<string>("");
 
@@ -96,6 +97,18 @@ function GradesSubpage({classroomInfo}: GradesSubpageProps) {
         }
     }, [classroomInfo.id]);
 
+    const refreshGradeSummary = useCallback(async () => {
+        try {
+            const response = await fetchWithAuth(`/api/classroom/${classroomInfo.id}/grade_summary`);
+            if (!response.ok) return;
+
+            const data = await response.json() as ClassroomGradeSummaryResponse;
+            setGradeSummaryScores(data.scores);
+        } catch {
+            // The grade was saved successfully; a later page load will refresh the summary.
+        }
+    }, [classroomInfo.id]);
+
     const saveManualGrade: SaveManualGrade = useCallback(async update => {
         const response = await fetchWithAuth(`/api/classroom/${classroomInfo.id}/grades`, {
             method: "PATCH",
@@ -118,8 +131,8 @@ function GradesSubpage({classroomInfo}: GradesSubpageProps) {
         manualGradeUpdateListeners.current
             .get(manualGradeKey(update.question_id, update.student_id))
             ?.forEach(listener => listener(changes));
-        await refreshStudentAverages();
-    }, [classroomInfo.id, refreshStudentAverages, updateManualGrade]);
+        await Promise.all([refreshStudentAverages(), refreshGradeSummary()]);
+    }, [classroomInfo.id, refreshGradeSummary, refreshStudentAverages, updateManualGrade]);
 
     const setQuestionGrades = useCallback((questionGrades: QuestionGradesResponse) => {
         setClassroomGrades(previous => {
@@ -191,9 +204,12 @@ function GradesSubpage({classroomInfo}: GradesSubpageProps) {
                         submissionUpdateListeners.current.delete(r.submission_id);
                     }
                 }
+                if (results.some(result => result.status !== 'running')) {
+                    void refreshGradeSummary();
+                }
             } catch { /* ignore transient network errors */ }
         }, 2500);
-    }, [updateSubmission]);
+    }, [refreshGradeSummary, updateSubmission]);
 
     useEffect(() => {
         return () => {
@@ -210,14 +226,17 @@ function GradesSubpage({classroomInfo}: GradesSubpageProps) {
             setLoading(true);
             setErrorMessage("");
             try {
-                const [gradesResponse, assignmentsResponse] = await Promise.all([
+                const [gradesResponse, assignmentsResponse, summaryResponse] = await Promise.all([
                     fetchWithAuth(`/api/classroom/${classroomInfo.id}/grades`),
                     fetchWithAuth(`/api/classroom/${classroomInfo.id}/view_assignments`),
+                    fetchWithAuth(`/api/classroom/${classroomInfo.id}/grade_summary`),
                 ]);
                 if (!gradesResponse.ok) throw new Error(await gradesResponse.text());
                 if (!assignmentsResponse.ok) throw new Error(await assignmentsResponse.text());
+                if (!summaryResponse.ok) throw new Error(await summaryResponse.text());
 
                 const gradesData = await gradesResponse.json() as ClassroomGradesResponse;
+                const summaryData = await summaryResponse.json() as ClassroomGradeSummaryResponse;
                 const assignmentsJson = await assignmentsResponse.json();
                 const assignmentsData = assignmentsJson['assignments'] as Assignment[];
                 const assignments: AssignmentGrade[] = [...assignmentsData]
@@ -239,6 +258,7 @@ function GradesSubpage({classroomInfo}: GradesSubpageProps) {
                     }));
 
                 if (!cancelled) {
+                    setGradeSummaryScores(summaryData.scores);
                     setClassroomGrades({
                         show_grades: false,
                         grades: gradesData.grades,
@@ -299,7 +319,7 @@ function GradesSubpage({classroomInfo}: GradesSubpageProps) {
                         <StudentGrades grades={classroomGrades!.grades} showGrades={classroomGrades!.show_grades} classroomId={classroomInfo.id!} assignments={classroomGrades!.assignments} addSubmission={addSubmission} saveManualGrade={saveManualGrade} registerManualGradeUpdateListener={registerManualGradeUpdateListener} />
                     </div>
                     <div className={clsx(currentSection !== 'summary' && 'hidden')}>
-                        <GradeSummary classroomId={classroomInfo.id!} assignments={classroomGrades!.assignments} students={classroomGrades!.grades} active={currentSection === 'summary'} />
+                        <GradeSummary assignments={classroomGrades!.assignments} students={classroomGrades!.grades} scores={gradeSummaryScores} />
                     </div>
                 </>
             }

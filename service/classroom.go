@@ -636,6 +636,30 @@ func (app *GraderApp) GetClassroomGrades(jwksToken string, classroomId uuid.UUID
 	return app.store.GetClassroomGrades(classroomId)
 }
 
+func (app *GraderApp) GetClassroomGradeSummary(jwksToken string, classroomId uuid.UUID) (models.ClassroomGradeSummaryResult, error) {
+	claims, err := jwt_token.ParseAccessTokenString(jwksToken, app.authConfig.JWT.Secret)
+	if err != nil {
+		return models.ClassroomGradeSummaryResult{}, fmt.Errorf("invalid authorization credentials")
+	}
+
+	userInfo, err := app.store.GetUserInfo(claims.Subject)
+	if err != nil {
+		return models.ClassroomGradeSummaryResult{}, fmt.Errorf("error retrieving user info")
+	}
+
+	if userInfo.UserRole != models.Admin {
+		user, err := app.store.GetUserClassroomInfo(userInfo.Id, classroomId)
+		if err != nil {
+			return models.ClassroomGradeSummaryResult{}, fmt.Errorf("user not in classroom")
+		}
+		if user.UserRole != models.Instructor && user.UserRole != models.Assistant {
+			return models.ClassroomGradeSummaryResult{}, fmt.Errorf("user does not have permission to view classroom grades")
+		}
+	}
+
+	return app.store.GetClassroomGradeSummary(classroomId)
+}
+
 func (app *GraderApp) GetQuestionGrades(jwksToken string, classroomId uuid.UUID, questionId uuid.UUID) (models.QuestionGradesResult, error) {
 	claims, err := jwt_token.ParseAccessTokenString(jwksToken, app.authConfig.JWT.Secret)
 	if err != nil {

@@ -129,6 +129,7 @@ func (router *HttpRouter) SetupRoutes() {
 	classroom.POST("/verbose_questions", router.SetVerboseQuestions)
 	classroom.GET("/role/:room_id", router.GetUserRole)
 	classroom.GET("/:room_id/grades", router.GetClassroomGrades)
+	classroom.GET("/:room_id/grade_summary", router.GetClassroomGradeSummary)
 	classroom.GET("/:room_id/question/:question_id/grades", router.GetQuestionGrades)
 	classroom.GET("/:room_id/submission/:submission_id", router.GetSubmissionDetails)
 	classroom.GET("/:room_id/assignment/:assignment_id/student/:student_id", router.GetStudentAssignmentGrades)

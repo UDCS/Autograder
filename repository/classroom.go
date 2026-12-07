@@ -910,6 +910,50 @@ func (store PostgresStore) GetClassroomGrades(classroomId uuid.UUID) (models.Cla
 	return result, nil
 }
 
+func (store PostgresStore) GetClassroomGradeSummary(classroomId uuid.UUID) (models.ClassroomGradeSummaryResult, error) {
+	result := models.ClassroomGradeSummaryResult{Scores: make([]models.ClassroomGradeSummaryScore, 0)}
+	err := store.db.Select(&result.Scores, `
+		WITH question_scores AS (
+			SELECT a.id AS assignment_id,
+			       u.id AS student_id,
+			       q.id AS question_id,
+			       CASE WHEN COALESCE(qgo.is_manual_grade, false)
+			            THEN COALESCE(qgo.new_grade, 0)
+			            ELSE COALESCE(SUM(tg.score), 0) END AS score
+			FROM assignments a
+			JOIN questions q ON q.assignment_id = a.id
+			JOIN user_classroom_matching ucm
+			  ON ucm.classroom_id = a.classroom_id
+			 AND ucm.user_role IN ('student', 'assistant')
+			JOIN users u ON u.id = ucm.user_id
+			LEFT JOIN testcases t ON t.question_id = q.id
+			LEFT JOIN testcase_grades tg
+			  ON tg.testcase_id = t.id AND tg.student_id = u.id
+			LEFT JOIN question_grade_overrides qgo
+			  ON qgo.question_id = q.id AND qgo.student_id = u.id
+			WHERE a.classroom_id = $1
+			GROUP BY a.id, u.id, q.id, qgo.is_manual_grade, qgo.new_grade
+		)
+		SELECT u.id AS student_id,
+		       a.id AS assignment_id,
+		       COALESCE(SUM(qs.score), 0)::integer AS score
+		FROM assignments a
+		JOIN user_classroom_matching ucm
+		  ON ucm.classroom_id = a.classroom_id
+		 AND ucm.user_role IN ('student', 'assistant')
+		JOIN users u ON u.id = ucm.user_id
+		LEFT JOIN question_scores qs
+		  ON qs.assignment_id = a.id AND qs.student_id = u.id
+		WHERE a.classroom_id = $1
+		GROUP BY u.id, a.id
+		ORDER BY u.id, a.sort_index, a.id
+	`, classroomId)
+	if err != nil {
+		return models.ClassroomGradeSummaryResult{}, err
+	}
+	return result, nil
+}
+
 func (store PostgresStore) GetQuestionGrades(classroomId uuid.UUID, questionId uuid.UUID) (models.QuestionGradesResult, error) {
 	result := models.QuestionGradesResult{
 		QuestionId: questionId,
