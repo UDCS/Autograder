@@ -24,6 +24,7 @@ type Datastore interface {
 	GetUserRole(user string, classroomId uuid.UUID) (models.UserRole, error)
 	// Grades
 	GetClassroomGrades(classroomId uuid.UUID) (models.ClassroomGradesResult, error)
+	GetClassroomGradeSummary(classroomId uuid.UUID) (models.ClassroomGradeSummaryResult, error)
 	GetQuestionGrades(classroomId uuid.UUID, questionId uuid.UUID) (models.QuestionGradesResult, error)
 	GetSubmissionDetails(classroomId uuid.UUID, submissionId uuid.UUID) (models.SubmissionDetails, error)
 	GetStudentAssignmentGrades(classroomId uuid.UUID, assignmentId uuid.UUID, studentId uuid.UUID) (models.StudentAssignmentGradesResult, error)

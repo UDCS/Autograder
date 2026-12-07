@@ -473,6 +473,28 @@ func (router *HttpRouter) GetClassroomGrades(c echo.Context) error {
 	return c.JSON(http.StatusOK, grades)
 }
 
+func (router *HttpRouter) GetClassroomGradeSummary(c echo.Context) error {
+	tokenString, err := middlewares.GetAccessToken(c)
+	if err != nil {
+		logger.Error("could not find access token", zap.Error(err))
+		return c.JSON(http.StatusUnauthorized, json_response.NewError("could not find access token"))
+	}
+
+	classroomId, err := uuid.Parse(c.Param("room_id"))
+	if err != nil {
+		logger.Error("could not parse classroom id", zap.Error(err))
+		return c.JSON(http.StatusBadRequest, json_response.NewError("invalid classroom id"))
+	}
+
+	grades, err := router.app.GetClassroomGradeSummary(tokenString, classroomId)
+	if err != nil {
+		logger.Error("could not get classroom grade summary", zap.Error(err))
+		return c.JSON(http.StatusBadRequest, json_response.NewError(err.Error()))
+	}
+
+	return c.JSON(http.StatusOK, grades)
+}
+
 func (router *HttpRouter) GetQuestionGrades(c echo.Context) error {
 	tokenString, err := middlewares.GetAccessToken(c)
 	if err != nil {

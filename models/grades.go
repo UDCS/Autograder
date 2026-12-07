@@ -50,6 +50,16 @@ type ClassroomGradesResult struct {
 	Grades []StudentAverageGrade `json:"grades"`
 }
 
+type ClassroomGradeSummaryScore struct {
+	StudentId    uuid.UUID `json:"student_id" db:"student_id"`
+	AssignmentId uuid.UUID `json:"assignment_id" db:"assignment_id"`
+	Score        int       `json:"score" db:"score"`
+}
+
+type ClassroomGradeSummaryResult struct {
+	Scores []ClassroomGradeSummaryScore `json:"scores"`
+}
+
 type StudentQuestionGrade struct {
 	StudentId    uuid.UUID  `json:"student_id" db:"student_id"`
 	StudentName  string     `json:"student_name" db:"student_name"`
