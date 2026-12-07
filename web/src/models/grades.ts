@@ -113,6 +113,16 @@ export interface ClassroomGradesResponse {
     grades: StudentAverageGrade[];
 }
 
+export interface ClassroomGradeSummaryScore {
+    student_id: string;
+    assignment_id: string;
+    score: number;
+}
+
+export interface ClassroomGradeSummaryResponse {
+    scores: ClassroomGradeSummaryScore[];
+}
+
 // The top-level grades state for the whole classroom
 export interface ClassroomGrades {
     show_grades: boolean;       // the global "Show Grades" checkbox

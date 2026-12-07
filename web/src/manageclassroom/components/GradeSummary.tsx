@@ -1,74 +1,23 @@
-import { useEffect, useState } from "react";
-import fetchWithAuth from "../../utils/fetcher";
-import { AssignmentGrade, QuestionGradesResponse, StudentAverageGrade } from "../../models/grades";
+import { useMemo } from "react";
+import { AssignmentGrade, ClassroomGradeSummaryScore, StudentAverageGrade } from "../../models/grades";
 import "../css/GradeSummary.css";
 
 interface GradeSummaryProps {
-    classroomId: string;
     assignments: AssignmentGrade[];
     students: StudentAverageGrade[];
-    active: boolean;
+    scores: ClassroomGradeSummaryScore[];
 }
 
-type AssignmentScores = Record<string, Record<string, number>>;
-
-function GradeSummary({ classroomId, assignments, students, active }: GradeSummaryProps) {
-    const [scores, setScores] = useState<AssignmentScores>({});
-    const [loading, setLoading] = useState(false);
-    const [errorMessage, setErrorMessage] = useState("");
-
-    useEffect(() => {
-        if (!active) return;
-
-        const controller = new AbortController();
-        const loadScores = async () => {
-            setLoading(true);
-            setErrorMessage("");
-            try {
-                const questions = assignments.flatMap(assignment =>
-                    assignment.questions.map(question => ({ assignmentId: assignment.assignment_id, questionId: question.question_id }))
-                );
-                const responses = await Promise.all(questions.map(async question => {
-                    const response = await fetchWithAuth(
-                        `/api/classroom/${classroomId}/question/${question.questionId}/grades`,
-                        { signal: controller.signal },
-                    );
-                    if (!response.ok) throw new Error(await response.text());
-                    return {
-                        assignmentId: question.assignmentId,
-                        grades: await response.json() as QuestionGradesResponse,
-                    };
-                }));
-
-                const nextScores: AssignmentScores = {};
-                for (const { assignmentId, grades } of responses) {
-                    const assignmentScores = nextScores[assignmentId] ?? (nextScores[assignmentId] = {});
-                    for (const grade of grades.grades) {
-                        assignmentScores[grade.student_id] = (assignmentScores[grade.student_id] ?? 0) + grade.score;
-                    }
-                }
-                setScores(nextScores);
-            } catch (error) {
-                if (!controller.signal.aborted) {
-                    setErrorMessage(error instanceof Error ? error.message : "Could not load grade summary");
-                }
-            } finally {
-                if (!controller.signal.aborted) setLoading(false);
-            }
-        };
-
-        void loadScores();
-        return () => controller.abort();
-    }, [active, assignments, classroomId]);
+function GradeSummary({ assignments, students, scores }: GradeSummaryProps) {
+    const scoreByAssignmentAndStudent = useMemo(() => new Map<string, number>(
+        scores.map(score => [`${score.assignment_id}:${score.student_id}`, score.score] as const),
+    ), [scores]);
 
     const assignmentMaximum = (assignment: AssignmentGrade) =>
         assignment.questions.reduce((sum, question) => sum + question.max_points, 0);
 
     const studentAssignmentScore = (studentId: string, assignmentId: string) =>
-        scores[assignmentId]?.[studentId] ?? 0;
-
-    if (loading) return <div className="grade-summary-message">Loading grade summary…</div>;
-    if (errorMessage) return <div className="error">{errorMessage}</div>;
+        scoreByAssignmentAndStudent.get(`${assignmentId}:${studentId}`) ?? 0;
 
     return (
         <section className="grade-summary" aria-label="Grade summary">
