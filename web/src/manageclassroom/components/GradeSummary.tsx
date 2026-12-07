@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { UIEvent } from "react";
 import { AssignmentGrade, ClassroomGradeSummaryScore, StudentAverageGrade } from "../../models/grades";
 import "../css/GradeSummary.css";
 
@@ -9,9 +10,40 @@ interface GradeSummaryProps {
 }
 
 function GradeSummary({ assignments, students, scores }: GradeSummaryProps) {
+    const topScrollbarRef = useRef<HTMLDivElement>(null);
+    const tableWrapRef = useRef<HTMLDivElement>(null);
+    const tableRef = useRef<HTMLTableElement>(null);
+    const [tableWidth, setTableWidth] = useState(0);
+    const [hasHorizontalOverflow, setHasHorizontalOverflow] = useState(false);
+
     const scoreByAssignmentAndStudent = useMemo(() => new Map<string, number>(
         scores.map(score => [`${score.assignment_id}:${score.student_id}`, score.score] as const),
     ), [scores]);
+
+    useLayoutEffect(() => {
+        const tableWrap = tableWrapRef.current;
+        const table = tableRef.current;
+        if (!tableWrap || !table) return;
+
+        const updateDimensions = () => {
+            setTableWidth(table.scrollWidth);
+            setHasHorizontalOverflow(table.scrollWidth > tableWrap.clientWidth + 1);
+        };
+        updateDimensions();
+
+        const observer = new ResizeObserver(updateDimensions);
+        observer.observe(tableWrap);
+        observer.observe(table);
+        return () => observer.disconnect();
+    }, [assignments, students]);
+
+    const syncTableScroll = (event: UIEvent<HTMLDivElement>) => {
+        if (tableWrapRef.current) tableWrapRef.current.scrollLeft = event.currentTarget.scrollLeft;
+    };
+
+    const syncTopScrollbar = (event: UIEvent<HTMLDivElement>) => {
+        if (topScrollbarRef.current) topScrollbarRef.current.scrollLeft = event.currentTarget.scrollLeft;
+    };
 
     const assignmentMaximum = (assignment: AssignmentGrade) =>
         assignment.questions.reduce((sum, question) => sum + question.max_points, 0);
@@ -22,8 +54,20 @@ function GradeSummary({ assignments, students, scores }: GradeSummaryProps) {
     return (
         <section className="grade-summary" aria-label="Grade summary">
             <h2>Grade Summary</h2>
-            <div className="grade-summary-table-wrap">
-                <table className="grade-summary-table">
+            {hasHorizontalOverflow &&
+                <div
+                    className="grade-summary-top-scrollbar"
+                    ref={topScrollbarRef}
+                    onScroll={syncTableScroll}
+                    role="region"
+                    aria-label="Scroll grade summary horizontally"
+                    tabIndex={0}
+                >
+                    <div style={{ width: tableWidth, height: 1 }} />
+                </div>
+            }
+            <div className="grade-summary-table-wrap" ref={tableWrapRef} onScroll={syncTopScrollbar}>
+                <table className="grade-summary-table" ref={tableRef}>
                     <thead>
                         <tr>
                             <th scope="col">Student</th>
