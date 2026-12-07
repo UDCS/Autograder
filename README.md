@@ -1,206 +1,248 @@
 # Autograder
 
-## Big Picture ##
-1. Front end is written in React, which is a Typescript framework. Vite is the front-end build tool.
-2. Database will be Postgres. Database migrations are managed using Goose.
-3. Backend is Go with the Echo framework.
-   
-## How to setup the development environment 
+Autograder is a classroom programming platform. Instructors create assignments and test cases, students write and submit code in the browser, and an isolated Docker worker grades Python, C, Java, and Racket submissions.
 
-### On Linux/Mac/Windows w/WSL
+## Project layout
 
-1. Make sure you have [`go`](https://go.dev/dl/) (v1.23 preferably). (Mac) `brew` seems to have issues on Mac with installing go for this project. Downloading it from the official [website](https://go.dev/dl/) seems to work. Just download and run the installer.
-2. Install `yarn` installed on your computer using `npm install --global yarn`. Note that you will need to install `npm` first if you haven't already.
-3. On the terminal, run `chmod +x ./dev.sh` to modify permissions
-4. On the terminal, run `cd web && yarn && yarn run dev` to install the React dependencies. Once you see the `build in <time>ms` message, you can exit out of the command using `Ctrl+C`
-5. Add the following to `~/.bashrc` on Linux or `~/.zshrc` on Mac.
-```
-export GOROOT=/usr/local/go
-export GOPATH=$HOME/go
-export GOBIN=$GOPATH/bin
-export PATH=$GOPATH/bin:$GOROOT/bin:$PATH
-```
-Then, run `source ~/.bashrc` on Linux or `source ~/.zshrc` on Mac.
+- `web/` — React and TypeScript frontend, built with Vite
+- `handler/` — Echo HTTP routes and request/response handling
+- `service/` — application logic and authorization
+- `repository/` — PostgreSQL access
+- `models/` — shared data structures
+- `db/migrations/` — Goose database migrations
+- `grader/` — the Python grading worker and its Docker image
 
-6. Install `air` (live-reload for go applications) and `goose` (database migration tool) by running
-```
+The backend follows a three-layer structure: handlers parse HTTP requests, services enforce business rules, and the repository reads and writes PostgreSQL. The Go server also serves the compiled frontend.
+
+For endpoint-level details, see the [API reference](docs/api.md).
+
+## Prerequisites
+
+Install these tools before starting:
+
+- [Git](https://git-scm.com/downloads)
+- [Go](https://go.dev/dl/) 1.23 or later
+- [Node.js](https://nodejs.org/) and [Yarn](https://yarnpkg.com/)
+- [PostgreSQL](https://www.postgresql.org/download/)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) on Windows/macOS, or Docker Engine on Linux
+- [Air](https://github.com/air-verse/air) for Go live reload
+- [Goose](https://github.com/pressly/goose) for database migrations
+- A Bash-compatible shell for the provided `.sh` scripts (macOS/Linux, WSL, or Git Bash)
+
+Install the Go development tools and Yarn:
+
+```sh
 go install github.com/air-verse/air@latest
 go install github.com/pressly/goose/v3/cmd/goose@latest
-```
-7. [Install postgres](#how-to-install-postgres) and create a database named `autograder`. Make sure you postgres is up and running. You can download [Beekeeper Studio](https://www.beekeeperstudio.io/get-community) as a database explorer if you don't already have one.
-8. Run `source .envrc` to export the variables of `.envrc` on your local machine. Run `goose up` to run all the required database migrations. 
-9. Open http://localhost:8080/ to access the web app.
-
-### On Windows w/o WSL
-
-1. Install [`go`](https://go.dev/dl/) and [`nodejs`](https://nodejs.org/en)
-2. Install `yarn` with the command `npm install --global yarn`
-3. If yarn cannot run because of security restrictions, run the command `Set-ExecutionPolicy -ExecutionPolicy Unrestricted` in PowerShell as an admin. (read [this](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_execution_policies?view=powershell-7.4) for more info)
-4. With the terminal opened from the project, run `cd web` `yarn` then `yarn run dev`. It will show in the terminal "built in <x>ms" after it is finished, during which point you can Ctrl+C to exit out of the command.
-5. With the terminal opened from the main project folder, run `go install github.com/air-verse/air@latest` to install air
-6. Install [goose](https://pressly.github.io/goose/installation/#linux) with `go install github.com/pressly/goose/v3/cmd/goose@latest` and [this](https://github.com/pressly/goose/releases) installer
-7. [Install postgres](#how-to-install-postgres), make sure the password for the postgres user is 'postgres', and create a database named `autograder`. Make sure you postgres is up and running. You can download [Beekeeper Studio](https://www.beekeeperstudio.io/get-community) as a database explorer if you don't already have one.
-8. Make sure you have [git](https://git-scm.com/downloads) installed because you need to use Git Bash to run the project
-9. Open the project in VS code and set the default terminal by entering Ctrl+Shift+p, typing in `Terminal: Set Default Profile`, clicking on that, then selecting "Git Bash"
-10. [Install direnv](https://direnv.net/docs/installation.html) in git bash with the command `winget install direnv`
-11. Hook direnv to git bash by editing the .bashrc file with the command `code ~/.bashrc` and paste in `eval "$(direnv hook bash)"
-`
-12. From a git bash terminal in VS code, run `direnv allow` to set the environment variables
-13. Run `goose up` in Git Bash to migrate the database
-14. Install [Postman](https://www.postman.com/downloads/) so you can test the APIs
-15. In the file `air.toml`, change `cmd = "go build -o ./tmp/main ."` to `cmd = "go build -o ./tmp/main.exe`
-16. Run the command `./dev.sh` to run the project
-
-## How to install postgres
-
-### Mac (option 1)
-1. Download the most recent version of postgres via their [installer](https://www.enterprisedb.com/downloads/postgres-postgresql-downloads) under the column "Mac OS X"
-2. Go through the steps in the installer. When it prompts you to set up your database admin make the username `postgres` and password `postgres`.
-3. After the install is finished, open pgAdmin which will prompt you to type in your password (`postgres`) to connect to your local server that's been setup via the installation.
-4. On the left column under the dropdown menu for `PosgreSQL [Version #]` right click `Databases` and click `Create` > `Database...`.
-5. Name it `autograder` and click Save.
-
-### Mac (option 2)
-1. Install postgres using `brew install postgresql`.
-2. Start postgres using `brew services start postgresql`.
-3. Run `psql postgres`.
-4. On the postgres command line, run `CREATE USER postgres WITH PASSWORD 'postgres';`. **Note**: If needed, you can run `ALTER USER postgres WITH SUPERUSER;` to give the new user privledges (this might not be required).
-5. Run `CREATE DATABASE autograder;` to create the database.
-6. Type `\q` to exit.
-
-## How to build the binary
-
-**Note:** Before building the binary for deployment, please do the following:
-1. Set up a Postgres database. Update the credentials in `config.yaml` with the database's credentials. 
-2. Chanage the default JWT Secret in `config.yaml` to be a long and secure sequence of charaters. 
-3. TODO (Setting up Email stuff)
-
-### For Linux / Mac
-Run `go build main.go` on the terminal. This will create a new binary file. 
-
-You can now run the binary using `./main` on the terminal.
-
-### For Windows
-Run `env GOOS=windows GOARCH=arm64 go build main.go` on the terminal.
-
-If the above doesn't generate a binary or generates a binary that doesn't run on your computer, change the `GOARCH` value from `arm64` to the correct one for your CPU. You can find the list for valid `GOARCH` values [here](https://gist.github.com/asukakenji/f15ba7e588ac42795f421b48b8aede63#goarch-values).
-
-You can now run the using `main.exe`
-
-## The Three-Layered Architecture
-The backend for this project makes use of a slightly modified version of the Three-Layered Architecture. The incoming requests are parsed into the correspoding entity (defined inside `models`) by the `handler` layer. A valid request passes from the `handler` into the `service` layer, where all the business logic is performed. The next step after the `service` layer is the `datastore` layer, where the necessary database operation is performed. 
-
-Such an architecture allows one layer to be modified and tested independently of other operations in addition to providing all the benefits of modularity.
-
-## APIs
-
-You can use Postman/Bruno or a similar tool to test the APIs.
-
-Register:
-```
-POST 
-URL: 'http://localhost:8080/api/auth/register/<id>?token=<token>'
-Raw JSON: {"first_name": "New", "last_name": "User", "password": "Hello123$%"}
+npm install --global yarn
 ```
 
-From the returned Set-Cookie value, take the token's value and set it as the Bearer Token value inside Authorization. 
+Make sure the Go binary directory (normally `$HOME/go/bin`) is on `PATH`. Verify the main tools:
 
-Create Invite (need token):
-```
-POST
-URL: 'http://localhost:8080/api/auth/invite'
-Raw JSON: {"email": "testing@gmail.com", "user_role": "student"}
-```
-
-Create Classroom (need token):
-```
-POST 
-URL: 'http://localhost:8080/api/classroom'
-Raw JSON: {"name":"Joe"}
+```sh
+go version
+node --version
+yarn --version
+goose --version
+air -v
+docker version
+psql --version
 ```
 
-Add user to classroom / alter the roles of existing users in classroom:
-```
-PUT
-URL: http://localhost:8080/api/auth/<classroomId>/user
-Raw JSON: 
-{
-    "users": [{"email": "test@udallas.edu", "role": "student"}]
-}
+`docker version` must show both a client and a server. If it only shows the client or reports that it cannot connect to the daemon, start Docker Desktop or the Docker service before continuing.
+
+## Local development setup
+
+### 1. Install dependencies
+
+From the repository root:
+
+```sh
+go mod download
+cd web
+yarn install
+cd ..
 ```
 
-Change the name of a classroom:
-```
-PATCH
-URL: http://localhost:8080/api/classroom/edit/<classroomId>
-Raw JSON: {"name": "New Name"}
+### 2. Create and configure PostgreSQL
+
+Start PostgreSQL and create a database named `autograder`. The checked-in development configuration expects a local user named `postgres` with password `postgres` on port `5432`.
+
+```sh
+createdb -U postgres autograder
 ```
 
-Delete a classroom:
-```
-DELETE
-URL: http://localhost:8080/api/classroom/delete/<classroomId>
+If `createdb` is unavailable, use `psql`:
+
+```sql
+CREATE DATABASE autograder;
 ```
 
-Get 'view mode' assignments
-```
-GET
-URL: http://localhost:8080/api/classroom/<classroomId>/view_assignments
+Update the `db` section of `config.yaml` if your local host, port, username, password, database name, or SSL setting differs. The checked-in credentials are for local development only; do not reuse them in a deployed environment.
+
+### 3. Load the development environment
+
+The checked-in `.envrc` configures Goose and the database URL used by grader containers. If you use `direnv`:
+
+```sh
+direnv allow
 ```
 
-Login:
-```
-POST 
-URL: 'http://localhost:8080/api/auth/login'
-Raw JSON: {"email":"test@udallas.edu", "password":"Hello123$%"}
+Otherwise, load it in each Bash session that starts the backend or runs migrations:
+
+```sh
+source .envrc
 ```
 
-Logout:
-```
-POST
-URL: 'http://localhost:8080/api/auth/logout/<sessionId>'
+Important variables are:
+
+| Variable | Purpose |
+| --- | --- |
+| `GOOSE_DRIVER` | Selects the PostgreSQL Goose driver |
+| `GOOSE_MIGRATION_DIR` | Points Goose to `db/migrations` |
+| `GOOSE_DBSTRING` | Connects Goose to the host database |
+| `DOCKER_DBSTRING` | Connects the Docker grading worker back to the host database |
+
+The application reads its normal database settings from `config.yaml`. The grader cannot use `localhost` for a database on the host because `localhost` inside a container means the container itself. The development `DOCKER_DBSTRING` therefore uses `host.docker.internal`; the backend adds the required host mapping when it starts a worker.
+
+### 4. Run migrations
+
+From the repository root, with the environment loaded:
+
+```sh
+goose up
+goose status
 ```
 
-Password Reset Request:
-```
-POST
-URL: 'http://localhost:8080/api/auth/password'
-Raw JSON: {"email":"test@udallas.edu"}
+### 5. Build the grader image
+
+Docker is required during normal development, not just deployment. When a submission or instructor solution test is started, the Go service runs a short-lived container from the local image named `autograder-grader`.
+
+For the initial build, use:
+
+```sh
+docker build -t autograder-grader ./grader
+docker image inspect autograder-grader
 ```
 
-Password Reset:
-```
-POST
-URL: 'http://localhost:8080/api/auth/reset_password/<requestId>?token=<token>'
-Raw JSON: {"password":"TryingThis123!"}
+The first build can take several minutes: the image builds `nsjail` and installs Python, GCC, Java, and Racket. It also needs network access and several gigabytes of free Docker storage.
+
+Rebuild the image after changing `grader/Dockerfile` or `grader/grader.py`.
+
+The repository also contains `buildgrader.sh`, but it is intended as a clean rebuild helper. It forcibly removes existing `autograder-grader` images and prunes unused image data before/after building, so read it before running it. It also requires a Unix-like shell and standard Unix utilities.
+
+### 6. Configure email when needed
+
+Invitation and password-reset flows send mail through Gmail SMTP and require `EMAIL` and `PASS`. `dev.sh` loads them from `emailrc` when that file exists. Do not commit working credentials.
+
+The server can start without working email credentials, but it cannot deliver invitations or password-reset links. You can also change `auth.admins` in `config.yaml` to the development administrator addresses that should be invited at startup. `BASE_URL` defaults to `http://localhost:8080` and controls links sent in email.
+
+### 7. Start the application
+
+The convenience script starts the frontend watcher and the Air backend watcher:
+
+```sh
+./dev.sh
 ```
 
-Refresh Access Token:
-```
-POST
-URL: 'http://localhost:8080/api/auth/refresh'
+It requires a Bash-compatible shell. To run the processes separately, use two terminals from the repository root:
+
+```sh
+cd web
+yarn dev
 ```
 
-Change User Info:
+```sh
+air
 ```
-PUT
-URL: 'http://localhost:8080/api/auth/user_info
-Raw JSON:
-{
-    "current_email":"current_email@udallas.edu",
-    "new_email":"new_email@udallas.edu",
-    "first_name":"First",
-    "last_name":"Last"
-}
 
+Open <http://localhost:8080/>. Vite writes the frontend to `web/dist`, and the Go server serves those files.
+
+On native Windows, `.air.toml` may need `./tmp/main.exe` for both `build.cmd` output and the configured binary path. Git Bash or WSL is recommended for the existing shell scripts.
+
+### 8. Verify grading end to end
+
+Confirm the image and database connection before debugging application code:
+
+```sh
+docker image inspect autograder-grader
+docker run --rm --entrypoint python autograder-grader --version
 ```
-Is Login Valid:
+
+The second command verifies that Docker can start a process from the worker image without requiring an existing submission. For a complete check:
+
+1. Sign in to the application.
+2. Open a question with test cases.
+3. Submit a small program, or run an instructor solution test.
+4. Confirm that the status leaves `running` and displays results.
+5. Check backend logs for the grader container's output if it fails.
+
+`testgrader.sh` is a lower-level helper for grading an existing submission ID. Replace its sample ID with a real database submission before using it.
+
+## Platform notes
+
+### macOS
+
+Docker Desktop must be open before starting the backend. PostgreSQL may be installed with the official installer or Homebrew. If installed with Homebrew, start it with `brew services start postgresql`.
+
+### Linux
+
+Start PostgreSQL and Docker using the service manager for your distribution. Your user may need permission to access the Docker socket; follow Docker's post-installation instructions instead of running the entire application as root.
+
+### Windows and WSL
+
+Docker Desktop with the WSL 2 backend is the simplest supported arrangement. Enable integration for the WSL distribution where the repository is checked out. Run the shell scripts from WSL or Git Bash, not PowerShell.
+
+If using native Windows tools, set the same variables shown in `.envrc` in the PowerShell session and account for `.exe` paths in `.air.toml`. Do not change the machine-wide PowerShell execution policy merely to run this project.
+
+## Troubleshooting
+
+| Symptom | Checks |
+| --- | --- |
+| `goose` cannot connect | Confirm PostgreSQL is running, `autograder` exists, and `GOOSE_DBSTRING` matches the host database. |
+| The backend cannot connect | Compare `config.yaml` with the PostgreSQL host, port, credentials, and database. |
+| Tables or columns are missing | Run `goose status`, then `goose up`. |
+| `air`, `goose`, or another Go tool is not found | Add the Go binary directory (`go env GOPATH` plus `/bin`) to `PATH`. |
+| The page is missing or stale | Keep `yarn dev` running and check that `web/dist` was rebuilt without TypeScript errors. |
+| Port `8080` is in use | Stop the other process or change `server.port` in `config.yaml`. |
+| Docker cannot connect to the daemon | Start Docker Desktop/Docker Engine and retry `docker version`. |
+| Docker reports that `autograder-grader` is missing | Run `docker build -t autograder-grader ./grader`. |
+| A submission stays `running` or becomes `failed` immediately | Check backend logs, confirm Docker can start containers, and verify `DOCKER_DBSTRING` is loaded. |
+| The grader cannot reach PostgreSQL | Check the database port and credentials in `DOCKER_DBSTRING`; retain `host.docker.internal` for the host address. |
+| Invitation or reset email fails | Set `EMAIL` and `PASS` in an untracked/local `emailrc` and confirm the SMTP account permits the login method. |
+
+## Tests and checks
+
+Run backend checks from the repository root:
+
+```sh
+go test ./...
+go vet ./...
 ```
-GET
-URL: 'http://localhost:8080/api/auth/valid_login
+
+Run frontend checks from `web/`:
+
+```sh
+yarn build
+yarn lint
+yarn test
 ```
-Get user's first and last name:
+
+## Production builds
+
+Build the frontend before compiling the Go server so `web/dist` is present:
+
+```sh
+cd web
+yarn build
+cd ..
+go build -o autograder .
 ```
-GET
-URL: 'http://localhost:8080/api/auth/user_name'
-```
+
+For Windows, use an `.exe` output name. For cross-compilation, set `GOOS` and `GOARCH` to the target platform.
+
+Before deployment, use production PostgreSQL credentials, set a long random `auth.jwt.secret`, restrict CORS appropriately, configure HTTPS and secure email credentials, and build/deploy the grader image for the environment. The checked-in `config.yaml` is a development configuration.
+
+## API documentation
+
+The complete HTTP API reference, including authentication, roles, payloads, responses, and examples, is in [`docs/api.md`](docs/api.md). The route declarations in `handler/router.go` are the implementation source of truth.
