@@ -1,5 +1,6 @@
 server:
-  port: 8080
+  # Quoted because Server.Port is a string; Cloud Run overrides it via $PORT anyway.
+  port: "8080"
 
 app:
   timezone: America/Chicago
@@ -19,7 +20,7 @@ db:
 
 auth:
   jwt:
-    secret: secret # Change this to a long random string
+    secret: "dev-jwt-secret"  # Will be overridden by JWT_SECRET env var 
     access_token_duration: 1h
     refresh_token_duration: 168h
     session_max_duration: 336h
